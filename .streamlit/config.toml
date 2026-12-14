@@ -2,8 +2,13 @@
 gatherUsageStats = false
 
 [server]
-headless = false
+# Do NOT set `headless` here: Streamlit Cloud turns headless on for deployments,
+# and a value in this file overrides that. Leaving it out keeps the local
+# double-click launcher opening a browser as before.
 runOnSave = false
+# Stops the "enter your email" prompt, which hangs any non-interactive run
+# (this is what broke the first Streamlit Cloud deploy).
+showEmailPrompt = false
 
 [theme]
 base = "light"
