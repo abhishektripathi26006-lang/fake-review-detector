@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# The deployed app loads this exact model, so it must be committed.
+models/*.joblib
+!models/baseline.joblib
+
+reports/*.png
+
+# Raw corpus is research-use only and is not needed at runtime.
+data/raw/
+data/*.csv
+!data/sample_reviews.csv
+
+.streamlit/secrets.toml
+.DS_Store
+docs/.edge-profile/

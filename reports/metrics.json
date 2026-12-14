@@ -1,0 +1,51 @@
+{
+  "dataset": {
+    "n_samples": 1596,
+    "n_fake": 800,
+    "n_genuine": 796,
+    "balance_fake": 0.5013,
+    "avg_words": 148.72,
+    "median_words": 127.5,
+    "categories": {
+      "positive": 800,
+      "negative": 796
+    }
+  },
+  "config": {
+    "test_size": 0.2,
+    "seed": 42,
+    "C": 4.0,
+    "min_df": 2
+  },
+  "split": "grouped by 'hotel' (16 groups in train)",
+  "cv_f1": {
+    "folds": 5,
+    "scores": [
+      0.8966,
+      0.8661,
+      0.8485,
+      0.9153,
+      0.913
+    ],
+    "mean": 0.8879,
+    "std": 0.0264
+  },
+  "test": {
+    "n": 319,
+    "accuracy": 0.8683385579937304,
+    "precision_fake": 0.8831168831168831,
+    "recall_fake": 0.85,
+    "f1_fake": 0.8662420382165605,
+    "confusion_matrix": [
+      [
+        141,
+        18
+      ],
+      [
+        24,
+        136
+      ]
+    ],
+    "roc_auc": 0.9534591194968554
+  }
+}
