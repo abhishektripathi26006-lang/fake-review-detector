@@ -1,4 +1,4 @@
-﻿"""Streamlit demo UI.
+﻿"""Streamlit demo UI (dark theme, explainable verdict).
 
 Run from the project root:
     streamlit run app/streamlit_app.py
@@ -6,6 +6,7 @@ Run from the project root:
 
 from __future__ import annotations
 
+import html
 import os
 import re
 import sys
@@ -48,38 +49,54 @@ EXAMPLES = {
     ),
 }
 
-PALETTE = {
-    "fake": ("#c62828", "#fdecea", "#b71c1c", "Likely fake"),
-    "genuine": ("#2e7d32", "#e8f5e9", "#1b5e20", "Looks genuine"),
-    "unclear": ("#ef6c00", "#fff4e5", "#e65100", "Not sure"),
-    "short": ("#546e7a", "#eceff1", "#37474f", "Too short to judge"),
+BAND_COLOURS = {
+    "fake": "#ff7b72",
+    "genuine": "#7ee787",
+    "unclear": "#d29922",
+    "short": "#8b949e",
 }
 
-CARD_CSS = """
+BASE_CSS = """
 <style>
-.verdict {{
+.fr-label { font-size: 0.93rem; font-weight: 600; color: #c9d1d9; margin: 0 0 0.45rem 0; }
+.fr-review {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 1.05rem 1.15rem;
+    font-size: 1.03rem;
+    line-height: 1.7;
+    color: #e6edf3;
+    min-height: 215px;
+}
+.fr-review .hl-fake { background: rgba(248, 81, 73, 0.22); color: #ffa198; padding: 1px 3px; border-radius: 4px; }
+.fr-review .hl-genuine { background: rgba(63, 185, 80, 0.22); color: #7ee787; padding: 1px 3px; border-radius: 4px; }
+.fr-hint { font-size: 0.8rem; color: #8b949e; margin-top: 0.55rem; }
+.fr-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 0; vertical-align: middle; }
+.fr-card {
+    background: #161b22;
+    border: 1px solid #30363d;
     border-radius: 14px;
-    padding: 1.1rem 1.4rem;
-    border-left: 8px solid {color};
-    background: {bg};
-}}
-.verdict .headline {{
-    font-size: 1.7rem;
-    font-weight: 700;
-    color: {fg};
-    margin: 0;
-    line-height: 1.2;
-}}
-.verdict .prob {{
-    font-size: 1rem;
-    color: #37474f;
-    margin: 0.35rem 0 0 0;
-}}
-.verdict .note {{
-    font-size: 0.92rem;
-    color: #546e7a;
-    margin: 0.5rem 0 0 0;
-}}
+    padding: 1.05rem 1.2rem 1.1rem;
+}
+.fr-card-title { font-size: 1rem; font-weight: 600; color: #e6edf3; margin: 0 0 0.85rem 0; }
+.fr-meter-row { display: flex; gap: 20px; align-items: stretch; }
+.fr-meter { position: relative; width: 28px; flex: 0 0 28px; margin-left: 8px; height: 250px; }
+.fr-meter .band { position: absolute; left: 0; right: 0; }
+.fr-meter .b-fake { top: 0; height: 30%; background: #f85149; border-radius: 8px 8px 0 0; }
+.fr-meter .b-mid { top: 30%; height: 20%; background: #d29922; }
+.fr-meter .b-genuine { top: 50%; height: 50%; background: #3fb950; border-radius: 0 0 8px 8px; }
+.fr-marker { position: absolute; left: -8px; right: -8px; border-top: 3px solid #ff7b72; z-index: 2; }
+.fr-marker span { position: absolute; left: 42px; top: -11px; font-size: 0.88rem; font-weight: 700;
+                  color: #ff7b72; background: #161b22; padding: 0 3px; white-space: nowrap; }
+.fr-scale { display: flex; flex-direction: column; justify-content: space-between;
+            font-size: 0.8rem; color: #8b949e; height: 250px; flex: 0 0 auto; }
+.fr-verdict-col { flex: 1 1 auto; min-width: 0; }
+.fr-verdict { font-size: 1.75rem; font-weight: 700; margin: 0.2rem 0 0 0; line-height: 1.15; color: #ff7b72; }
+.fr-verdict-sub { font-size: 0.95rem; color: #8b949e; margin: 0.35rem 0 0 0; }
+.fr-note { font-size: 0.9rem; color: #8b949e; margin: 0.6rem 0 0 0; }
+.fr-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.86rem; color: #c9d1d9; margin-top: 0.85rem; }
+.fr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 </style>
 """
 
@@ -136,25 +153,74 @@ def readable_features(features: list[dict], limit: int = 40) -> list[dict]:
     return ranked[:limit]
 
 
-def verdict_card(kind: str, detail: str, note: str) -> None:
-    color, bg, fg, headline = PALETTE[kind]
-    st.markdown(CARD_CSS.format(color=color, bg=bg, fg=fg), unsafe_allow_html=True)
-    st.markdown(
-        f"""
-        <div class="verdict">
-            <p class="headline">{headline}</p>
-            <p class="prob">{detail}</p>
-            <p class="note">{note}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+def highlight_review(text: str, features: list[dict]) -> tuple[str, int]:
+    """Wrap the review's signal words in red/green spans. Returns (html, count).
+
+    Only the strongest readable word/phrase features that appear literally in
+    the text are highlighted; character-level cues stay in the chart instead.
+    """
+    labels: dict[str, str] = {}
+    for item in readable_features(features, limit=18):
+        labels.setdefault(item["feature"], item["direction"])
+    if not labels:
+        return html.escape(text), 0
+
+    ordered = sorted(labels, key=len, reverse=True)
+    pattern = re.compile("|".join(re.escape(label) for label in ordered), re.IGNORECASE)
+    parts: list[str] = []
+    count = 0
+    last = 0
+    for match in pattern.finditer(text):
+        start, end = match.span()
+        before = text[start - 1] if start > 0 else ""
+        after = text[end] if end < len(text) else ""
+        if (before.isalnum() or before == "'") or (after.isalnum() or after == "'"):
+            continue
+        parts.append(html.escape(text[last:start]))
+        css = "hl-fake" if labels[match.group(0).lower()] == "fake" else "hl-genuine"
+        parts.append(f'<span class="{css}">{html.escape(match.group(0))}</span>')
+        last = end
+        count += 1
+    parts.append(html.escape(text[last:]))
+    return "".join(parts), count
+
+
+def verdict_markup(kind: str, headline: str, detail: str, note: str,
+                   probability: float | None = None) -> str:
+    """Confidence card: vertical three-band meter + verdict text."""
+    colour = BAND_COLOURS[kind]
+    marker = ""
+    if probability is not None:
+        top = max(0.0, min(100.0, (1.0 - probability) * 100.0))
+        marker = (
+            f'<div class="fr-marker" style="top:{top:.1f}%;border-top-color:{colour}">'
+            f'<span style="color:{colour}">{probability:.2f}</span></div>'
+        )
+    return (
+        '<div class="fr-card">'
+        f'<p class="fr-card-title">Confidence</p>'
+        '<div class="fr-meter-row">'
+        f'<div class="fr-meter"><div class="band b-fake"></div><div class="band b-mid"></div>'
+        f'<div class="band b-genuine"></div>{marker}</div>'
+        '<div class="fr-scale"><span>1.0</span><span>0.70</span><span>0.50</span><span>0.0</span></div>'
+        '<div class="fr-verdict-col">'
+        f'<p class="fr-verdict" style="color:{colour}">{headline}</p>'
+        f'<p class="fr-verdict-sub">{detail}</p>'
+        '<div class="fr-legend">'
+        '<span><i class="fr-dot" style="background:#f85149"></i>fake</span>'
+        '<span><i class="fr-dot" style="background:#d29922"></i>not sure</span>'
+        '<span><i class="fr-dot" style="background:#3fb950"></i>genuine</span>'
+        '</div>'
+        f'<p class="fr-note">{note}</p>'
+        '</div></div></div>'
     )
 
 
+st.markdown(BASE_CSS, unsafe_allow_html=True)
+
 st.title("🔍 Fake Review Detection")
 st.markdown(
-    "Paste a hotel review to see whether it reads like a **genuine customer** "
-    "or a **paid promotion**."
+    "Paste a hotel review — the words that decided the verdict are highlighted."
 )
 
 try:
@@ -186,6 +252,7 @@ word_count = len(text.split())
 if word_count < MIN_WORDS:
     st.caption(f"At least {MIN_WORDS} words are needed for a verdict.")
 
+
 def clear_review() -> None:
     st.session_state.review = ""
 
@@ -207,79 +274,98 @@ if analyse_clicked:
     st.divider()
 
     if word_count < MIN_WORDS:
-        verdict_card(
-            "short",
-            f"Only {word_count} words",
-            f"A {word_count}-word review has too little to go on. Add a few "
-            "details — what you liked, what you paid, how the service was.",
+        st.markdown(
+            verdict_markup(
+                "short",
+                "Too short to judge",
+                f"Only {word_count} words",
+                f"A {word_count}-word review has too little to go on. Add a few "
+                "details — what you liked, what you paid, how the service was.",
+            ),
+            unsafe_allow_html=True,
         )
     else:
         kind = result.band
         fake_pct = round(result.probability_fake * 100)
+        cutoff = result.threshold
 
         if kind == "fake":
-            verdict_card(
-                "fake",
-                f"{fake_pct}% likely to be fake",
-                "The wording here matches patterns common in paid or promotional reviews.",
-            )
+            headline = "Likely fake"
+            detail = f"{fake_pct}% likely to be fake · above the {cutoff:.2f} threshold"
+            note = "The wording here matches patterns common in paid or promotional reviews."
         elif kind == "genuine":
-            verdict_card(
-                "genuine",
-                f"{100 - fake_pct}% likely to be genuine",
-                "The wording here reads like a normal customer review.",
-            )
+            headline = "Looks genuine"
+            detail = f"{100 - fake_pct}% likely to be genuine · below the 0.50 mark"
+            note = "The wording here reads like a normal customer review."
         else:
-            verdict_card(
-                "unclear",
-                f"Signals are mixed ({fake_pct}% fake)",
-                "This review sits between the two — treat the result as inconclusive.",
+            headline = "Not sure"
+            detail = f"Signals are mixed ({fake_pct}% fake) · between 0.50 and {cutoff:.2f}"
+            note = "This review sits between the two — treat the result as inconclusive."
+
+        review_col, panel_col = st.columns([1.05, 1])
+        with review_col:
+            highlighted, n_hl = highlight_review(text, result.top_features)
+            st.markdown(
+                '<p class="fr-label">Review — highlighted</p>'
+                f'<div class="fr-review">{highlighted}</div>'
+                '<div class="fr-hint">'
+                '<span class="fr-swatch" style="background:#f85149"></span> pushed towards fake'
+                ' &nbsp;·&nbsp; '
+                '<span class="fr-swatch" style="background:#3fb950"></span> pushed towards genuine'
+                '</div>',
+                unsafe_allow_html=True,
             )
 
-        if kind in {"fake", "genuine"}:
-            st.subheader("What stood out")
-            signals = [
-                f
-                for f in readable_features(result.top_features)
-                if f["direction"] == kind
-            ][:4]
+        with panel_col:
+            st.markdown(
+                verdict_markup(kind, headline, detail, note, probability=result.probability_fake),
+                unsafe_allow_html=True,
+            )
 
-            if signals:
-                frame = pd.DataFrame(signals)
-                frame["strength"] = frame["contribution"].abs()
-                bar_colour = "#c62828" if kind == "fake" else "#2e7d32"
-                chart = (
-                    alt.Chart(frame)
-                    .mark_bar(cornerRadius=4, color=bar_colour)
-                    .encode(
-                        x=alt.X(
-                            "strength:Q",
-                            title=None,
-                            axis=alt.Axis(
-                                labels=False, ticks=False, grid=False, domain=False
+            if kind in {"fake", "genuine"}:
+                st.markdown('<p class="fr-label" style="margin-top:0.9rem">Top signals</p>',
+                            unsafe_allow_html=True)
+                signals = [
+                    f
+                    for f in readable_features(result.top_features)
+                    if f["direction"] == kind
+                ][:4]
+
+                if signals:
+                    frame = pd.DataFrame(signals)
+                    frame["strength"] = frame["contribution"].abs()
+                    bar_colour = "#f85149" if kind == "fake" else "#3fb950"
+                    chart = (
+                        alt.Chart(frame)
+                        .mark_bar(cornerRadius=4, color=bar_colour)
+                        .encode(
+                            x=alt.X(
+                                "strength:Q",
+                                title=None,
+                                axis=alt.Axis(
+                                    labels=False, ticks=False, grid=False, domain=False
+                                ),
                             ),
-                        ),
-                        y=alt.Y("feature:N", sort="-x", title=None),
-                        tooltip=[alt.Tooltip("feature:N", title="Word or phrase")],
+                            y=alt.Y("feature:N", sort="-x", title=None),
+                            tooltip=[alt.Tooltip("feature:N", title="Word or phrase")],
+                        )
+                        .properties(height=38 * len(frame))
                     )
-                    .properties(height=46 * len(frame))
-                )
-                st.altair_chart(chart, width="stretch")
-                st.caption(
-                    f"Words that pushed this review towards **{kind}**. "
-                    "A longer bar means a stronger signal. The model also weighs "
-                    "hundreds of weaker cues."
-                )
+                    st.altair_chart(chart, width="stretch")
+                    st.caption(
+                        "A longer bar means a stronger signal. The model also weighs "
+                        "hundreds of weaker cues not shown here."
+                    )
+                else:
+                    st.info(
+                        "No single word stood out — the verdict comes from the overall "
+                        "writing style rather than one phrase."
+                    )
             else:
-                st.info(
-                    "No single word stood out — the verdict comes from the overall "
-                    "writing style rather than one phrase."
+                st.caption(
+                    "Specifics — dates, prices, what worked, what did not — usually move a "
+                    "review out of this middle band."
                 )
-        else:
-            st.caption(
-                "Specifics — dates, prices, what worked, what did not — usually move a "
-                "review out of this middle band."
-            )
 
 with st.expander("How reliable is this?"):
     st.markdown(
