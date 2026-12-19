@@ -229,11 +229,14 @@ the paid/fake training pipeline runs out of the box. The deployed paid/fake
 model uses the real Ott et al. corpus, and the AI detector uses real hotel
 reviews + GPT-3/Llama hotel reviews. See `data/README.md` and `README.md`.
 
-Version 2.0 (including the AI-written signal) is a **local working build**.
-The public Streamlit Cloud link still serves version 1.0 until it is deployed.
-SQLite `reviewer.db` on Streamlit Cloud is temporary and resets on restart —
-the local file is the source of truth. Use **anonymous** reviewer IDs only;
-never enter real names or personal data.
+Version 2.0 (including the AI-written signal) is **live on Streamlit Community
+Cloud** at **https://fake-review-detector-2-0.streamlit.app/** (branch `v2` of
+the same GitHub repo). Version 1.0 still runs at the old public link. On Cloud
+the Admin PIN is `1234` (set in the app's Streamlit secrets). SQLite
+`reviewer.db` on Streamlit Cloud is temporary and resets on restart/redeploy —
+click **Load demo data** there after a restart; the local file is the source of
+truth. Use **anonymous** reviewer IDs only; never enter real names or personal
+data.
 
 ## Something broken?
 

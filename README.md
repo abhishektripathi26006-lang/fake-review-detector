@@ -25,8 +25,11 @@ a laptop.
 > - **Paid/fake model unchanged** — same data, same TF-IDF + logistic
 >   regression pipeline, same 0.70 flag threshold, bands and word-level
 >   evidence. The original 18 tests still pass.
-> - **Local build only** — 2.0 is a local working copy started with
->   `run_ui.bat`; the public Streamlit Cloud link still serves 1.0 until we deploy.
+> - **Deployed on Streamlit Community Cloud** — live at
+>   **https://fake-review-detector-2-0.streamlit.app/** (repo `fake-review-detector`,
+>   branch `v2`). Version 1.0 stays live at its old link. For a local run use
+>   `run_ui.bat`; note that Cloud SQLite resets on restart, so click **Load demo data**
+>   there after a redeploy.
 
 ```
  review text ──► paid/fake model (unchanged 1.0 pipeline)
