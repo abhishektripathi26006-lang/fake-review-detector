@@ -11,8 +11,10 @@ runOnSave = false
 showEmailPrompt = false
 
 [theme]
+# Glass palette: the full gradient / orbs / glass cards live in the app's CSS.
+# These values are the fallback colours Streamlit uses before that CSS loads.
 base = "dark"
-primaryColor = "#1f6feb"
-backgroundColor = "#0e1117"
-secondaryBackgroundColor = "#161b22"
-textColor = "#e6edf3"
+primaryColor = "#ff5d8f"
+backgroundColor = "#1b1446"
+secondaryBackgroundColor = "#2a1a55"
+textColor = "#ffffff"

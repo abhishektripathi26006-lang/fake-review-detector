@@ -3,17 +3,29 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# The deployed app loads this exact model, so it must be committed.
+# The deployed app loads these exact models, so they must be committed.
 models/*.joblib
 !models/baseline.joblib
+!models/ai_text.joblib
 
 reports/*.png
 
 # Raw corpus is research-use only and is not needed at runtime.
 data/raw/
+data/external/
 data/*.csv
 !data/sample_reviews.csv
 
 .streamlit/secrets.toml
 .DS_Store
 docs/.edge-profile/
+
+# Local review/report database (auto-created at runtime).
+reviewer.db
+reviewer.db-journal
+reviewer.db-wal
+reviewer.db-shm
+
+# Local CSV export / SQL dump from manual testing.
+confirmed_reviewer_ids.csv
+reviewer_dump.sql

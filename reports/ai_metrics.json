@@ -1,0 +1,304 @@
+{
+  "generated_at": "2026-12-19T13:43:33.192319+00:00",
+  "dataset": {
+    "n_total_before_split": 3184,
+    "n_human": 1596,
+    "n_ai": 1588,
+    "ai_generators": {
+      "gpt3": 800,
+      "llama": 788
+    },
+    "human_subtypes": {
+      "deceptive": 800,
+      "truthful": 796
+    },
+    "hotels": 20,
+    "human_source": "Ott et al. hotel reviews (data/raw/chotipy.csv)",
+    "ai_source": "dbuscaldi/op_spam_AI (GPT-3 + Llama completions, CC BY-NC-SA 3.0)"
+  },
+  "split": {
+    "method": "GroupShuffleSplit by hotel (unseen hotels in test)",
+    "seed": 42,
+    "test_size": 0.2,
+    "n_train": 2548,
+    "n_test": 636,
+    "train_hotels": 16,
+    "test_hotels": [
+      "affinia",
+      "allegro",
+      "palmer",
+      "sofitel"
+    ]
+  },
+  "model": {
+    "type": "FeatureUnion(word TF-IDF + char_wb TF-IDF + 20 style features) -> LogisticRegression",
+    "C": 8.0,
+    "class_weight": "balanced",
+    "branches": [
+      "word TF-IDF (1,2)",
+      "char_wb TF-IDF (3,5)",
+      "style (20 features, StandardScaler)"
+    ],
+    "transformer_weights": {
+      "word": 1.0,
+      "char": 0.7,
+      "style": 1.0
+    },
+    "n_features": 67090,
+    "features_by_branch": {
+      "word": 27964,
+      "char": 39106,
+      "style": 20
+    },
+    "style_features": [
+      "sent_len_mean",
+      "sent_len_std",
+      "sent_len_cv",
+      "word_len_mean",
+      "exclam_per_100w",
+      "question_per_100w",
+      "comma_per_100w",
+      "semicolon_dash_per_100w",
+      "ellipsis_per_100w",
+      "allcaps_words_rate",
+      "contraction_per_100w",
+      "digit_per_100w",
+      "first_person_per_100w",
+      "second_person_per_100w",
+      "ttr",
+      "stopword_rate",
+      "ai_phrase_per_100w",
+      "ai_connector_per_100w",
+      "informal_per_100w",
+      "sentence_start_variety"
+    ],
+    "lm_features_not_used": [
+      "lm_mean_surprisal",
+      "lm_std_surprisal",
+      "lm_low_surprisal_rate"
+    ]
+  },
+  "bands": {
+    "human_below": 0.35,
+    "ai_from": 0.65,
+    "note": "P(AI) < 0.35 human-written · 0.35–0.65 mixed · >= 0.65 likely AI-generated"
+  },
+  "heldout": {
+    "overall_at_0.50": {
+      "n": 636,
+      "accuracy": 0.9167,
+      "precision_ai": 0.9049,
+      "recall_ai": 0.9306,
+      "f1_ai": 0.9176,
+      "roc_auc": 0.9782
+    },
+    "thresholds": [
+      {
+        "threshold": 0.35,
+        "accuracy": 0.9151,
+        "precision_ai": 0.879,
+        "recall_ai": 0.9621,
+        "f1_ai": 0.9187,
+        "human_fpr": 0.1317,
+        "ai_recall": 0.9621
+      },
+      {
+        "threshold": 0.5,
+        "accuracy": 0.9167,
+        "precision_ai": 0.9049,
+        "recall_ai": 0.9306,
+        "f1_ai": 0.9176,
+        "human_fpr": 0.0972,
+        "ai_recall": 0.9306
+      },
+      {
+        "threshold": 0.65,
+        "accuracy": 0.9135,
+        "precision_ai": 0.9549,
+        "recall_ai": 0.8675,
+        "f1_ai": 0.9091,
+        "human_fpr": 0.0408,
+        "ai_recall": 0.8675
+      }
+    ],
+    "band_counts": {
+      "actual_human": {
+        "human": 277,
+        "mixed": 29,
+        "ai": 13
+      },
+      "actual_ai": {
+        "human": 12,
+        "mixed": 30,
+        "ai": 275
+      }
+    },
+    "human_subgroups_fpr": {
+      "deceptive": {
+        "n": 160,
+        "fpr_at": {
+          "0.35": 0.1187,
+          "0.50": 0.1062,
+          "0.65": 0.0437
+        }
+      },
+      "truthful": {
+        "n": 159,
+        "fpr_at": {
+          "0.35": 0.1447,
+          "0.50": 0.0881,
+          "0.65": 0.0377
+        }
+      }
+    },
+    "ai_subgroups_recall": {
+      "gpt3": {
+        "n": 160,
+        "recall_at": {
+          "0.35": 0.9875,
+          "0.50": 0.9688,
+          "0.65": 0.9375
+        }
+      },
+      "llama": {
+        "n": 157,
+        "recall_at": {
+          "0.35": 0.9363,
+          "0.50": 0.8917,
+          "0.65": 0.7962
+        }
+      }
+    }
+  },
+  "robustness": {
+    "paraphrased_gpt3": {
+      "n": 799,
+      "median_probability_ai": 0.9843,
+      "recall_at": {
+        "0.35": 0.985,
+        "0.50": 0.9762,
+        "0.65": 0.9574
+      },
+      "note": "T5-paraphrased GPT-3 reviews from the same 20 hotels — a robustness check only, never used for training or split."
+    },
+    "maide_up_english": {
+      "n": 1829,
+      "n_real": 840,
+      "n_gpt4": 989,
+      "accuracy_at_0.50": 0.6599,
+      "f1_ai_at_0.50": 0.7406,
+      "roc_auc": 0.6388,
+      "real_fpr_at": {
+        "0.35": 0.6917,
+        "0.65": 0.5548
+      },
+      "gpt4_recall_at": {
+        "0.35": 0.9484,
+        "0.65": 0.8129
+      },
+      "note": "Different source (Booking.com real reviews vs GPT-4 reviews). This is a cross-corpus stress test, NOT the operating domain; it shows the model does not transfer cleanly to other domains."
+    }
+  },
+  "ablation": {
+    "tfidf_only": {
+      "features": [
+        "word",
+        "char"
+      ],
+      "heldout": {
+        "n": 636,
+        "accuracy": 0.9308,
+        "precision_ai": 0.9333,
+        "recall_ai": 0.9274,
+        "f1_ai": 0.9304,
+        "roc_auc": 0.9858
+      },
+      "heldout_at_0.65": {
+        "threshold": 0.65,
+        "accuracy": 0.9119,
+        "precision_ai": 0.9677,
+        "recall_ai": 0.8517,
+        "f1_ai": 0.906,
+        "human_fpr": 0.0282,
+        "ai_recall": 0.8517
+      }
+    },
+    "style_only": {
+      "features": [
+        "style"
+      ],
+      "heldout": {
+        "n": 636,
+        "accuracy": 0.7657,
+        "precision_ai": 0.7471,
+        "recall_ai": 0.8013,
+        "f1_ai": 0.7732,
+        "roc_auc": 0.8712
+      },
+      "heldout_at_0.65": {
+        "threshold": 0.65,
+        "accuracy": 0.7736,
+        "precision_ai": 0.824,
+        "recall_ai": 0.694,
+        "f1_ai": 0.7534,
+        "human_fpr": 0.1473,
+        "ai_recall": 0.694
+      }
+    },
+    "tfidf_plus_style_chosen": {
+      "features": [
+        "word",
+        "char",
+        "style"
+      ],
+      "heldout": {
+        "n": 636,
+        "accuracy": 0.9167,
+        "precision_ai": 0.9049,
+        "recall_ai": 0.9306,
+        "f1_ai": 0.9176,
+        "roc_auc": 0.9782
+      },
+      "heldout_at_0.65": {
+        "threshold": 0.65,
+        "accuracy": 0.9135,
+        "precision_ai": 0.9549,
+        "recall_ai": 0.8675,
+        "f1_ai": 0.9091,
+        "human_fpr": 0.0408,
+        "ai_recall": 0.8675
+      }
+    },
+    "tfidf_style_plus_lm_rejected": {
+      "features": [
+        "word",
+        "char",
+        "style",
+        "lm"
+      ],
+      "heldout": {
+        "n": 636,
+        "accuracy": 0.8491,
+        "precision_ai": 0.7728,
+        "recall_ai": 0.9874,
+        "f1_ai": 0.867,
+        "roc_auc": 0.9605
+      },
+      "heldout_at_0.65": {
+        "threshold": 0.65,
+        "accuracy": 0.8601,
+        "precision_ai": 0.8016,
+        "recall_ai": 0.9558,
+        "f1_ai": 0.8719,
+        "human_fpr": 0.2351,
+        "ai_recall": 0.9558
+      }
+    }
+  },
+  "notes": [
+    "AI-written signal only; it is never combined with the paid/fake model.",
+    "Trained on GPT-3 + Llama hotel reviews; it may miss other LLMs or human-edited AI text, and it can mistake polished human writing for AI.",
+    "MAiDE-up English (Booking.com real vs GPT-4) is a different domain and is reported only as a cross-corpus stress test.",
+    "The trigram surprisal branch was dropped: its scores depend heavily on hotel vocabulary overlap and did not generalise to unseen hotels."
+  ]
+}

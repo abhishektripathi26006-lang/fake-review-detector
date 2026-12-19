@@ -1,13 +1,28 @@
 # Put real datasets here.
 
-**Already downloaded:** the Ott et al. Deceptive Opinion Spam corpus.
+**Already downloaded:**
 
 ```
-data/raw/chotipy.csv   # raw, 1600 rows: deceptive, hotel, polarity, source, text
-data/raw/reviews.csv   # converted: text, label, hotel, category
+# paid/fake model (Ott et al. Deceptive Opinion Spam Corpus)
+data/raw/chotipy.csv            # raw, 1600 rows: deceptive, hotel, polarity, source, text
+data/raw/reviews.csv            # converted: text, label, hotel, category
+
+# separate AI-written signal (2.0)
+data/raw/op_spam_ai_reviews.csv # AI hotel reviews: GPT-3 + Llama (training) + paraphrased_gpt3 (robustness only)
+data/external/maide_up_english.csv  # MAiDE-up English: real Booking.com reviews vs GPT-4 (external stress test only)
 ```
 
-Train with `py -m src.train --data data/raw/reviews.csv --group-by hotel`.
+`data/raw/` is gitignored; `op_spam_ai_reviews.csv` and
+`maide_up_english.csv` can be rebuilt with
+`.\.venv\Scripts\python.exe -X utf8 -m src.prepare_ai_data` (downloads from
+the public `dbuscaldi/op_spam_AI` and `MichiganNLP/multilingual_reviews_deception`
+GitHub repositories; see `src/prepare_ai_data.py` docstring for licences and
+sources). The AI detector trains on the first file only and uses the
+paraphrased and MAiDE-up rows for evaluation, never for training.
+
+Train the paid/fake model with `py -m src.train --data data/raw/reviews.csv --group-by hotel`.
+Train the separate AI-written detector with
+`.\.venv\Scripts\python.exe -X utf8 -m src.train_ai_detector`.
 
 The loader (`src/data.py`) only needs two columns, and matches them
 case-insensitively:
